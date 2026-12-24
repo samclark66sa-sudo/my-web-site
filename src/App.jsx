@@ -31,6 +31,8 @@ import {
   Languages,
   Infinity as InfinityIcon,
   Home,
+  Download,
+  Loader2,
 } from 'lucide-react';
 
 // ============================================================================
@@ -425,6 +427,16 @@ const TRANSLATIONS = {
       pingWhatsappBtn: 'Send TXID on WhatsApp',
       closeBtn: 'Back to Store',
       securityNote: 'Direct peer-to-peer checkout. Double-check network before sending.',
+      verifyingBtn: 'Verifying on-chain...',
+      savingOrderBtn: 'Creating order...',
+      paidTitle: 'Payment Verified!',
+      paidDesc: 'Your USDT transfer was verified on-chain. Download your product immediately below.',
+      downloadBtn: 'Download Product',
+      statusLabel: 'Status',
+      statusPaid: 'Paid (Verified)',
+      statusPending: 'Pending Review',
+      duplicateTxidError: 'This TXID has already been submitted.',
+      genericError: 'Could not verify right now. Please try again or message us on WhatsApp.',
     },
     footer: {
       tagline: '24/7 digital lab for AI prompts, Notion systems & sprints.',
@@ -597,6 +609,16 @@ const TRANSLATIONS = {
       pingWhatsappBtn: 'إرسال رقم العملية عبر واتساب',
       closeBtn: 'العودة للمتجر',
       securityNote: 'دفع مباشر وآمن. تأكد من اختيار الشبكة الصحيحة قبل الإرسال.',
+      verifyingBtn: 'جاري التحقق من العملية...',
+      savingOrderBtn: 'جاري تسجيل الطلب...',
+      paidTitle: 'تم تأكيد الدفع بنجاح!',
+      paidDesc: 'تم التحقق من تحويل USDT على الشبكة بنجاح. يمكنك تحميل منتجك مباشرة بالأسفل.',
+      downloadBtn: 'تحميل المنتج الآن',
+      statusLabel: 'الحالة',
+      statusPaid: 'مدفوع (مؤكد)',
+      statusPending: 'قيد المراجعة',
+      duplicateTxidError: 'رقم العملية (TXID) مسجّل مسبقاً.',
+      genericError: 'تعذّر التحقق الآن. حاول مجدداً أو راسلنا عبر واتساب.',
     },
     footer: {
       tagline: 'مختبرك الرقمي على مدار 24/7 لأوامر الذكاء الاصطناعي والأنظمة.',
@@ -637,7 +659,7 @@ function formatPrice(price, lang) {
   return lang === 'ar' ? `${price}$` : `$${price}`;
 }
 
-function buildWhatsAppUrl({ product, lang, buyerName, note, txid, network }) {
+function buildWhatsAppUrl({ product, lang, buyerName, note, txid, network, orderRef }) {
   const title = product.title[lang];
   const priceStr = formatPrice(product.price, lang);
   const langLabel = lang === 'ar' ? 'العربية (AR)' : 'English (EN)';
@@ -650,6 +672,7 @@ function buildWhatsAppUrl({ product, lang, buyerName, note, txid, network }) {
       `• السعر: ${priceStr} USD`,
       `• اللغة المختارة: ${langLabel}`,
     ];
+    if (orderRef) lines.push(`• مرجع الطلب: ${orderRef}`);
     if (txid) lines.push(`• شبكة الدفع: ${network} | TXID: ${txid}`);
     if (buyerName?.trim()) lines.push(`• الاسم: ${buyerName.trim()}`);
     if (note?.trim()) lines.push(`• ملاحظة: ${note.trim()}`);
@@ -660,6 +683,7 @@ function buildWhatsAppUrl({ product, lang, buyerName, note, txid, network }) {
       `• Price: ${priceStr} USD`,
       `• Selected Language: ${langLabel}`,
     ];
+    if (orderRef) lines.push(`• Order Ref: ${orderRef}`);
     if (txid) lines.push(`• Network: ${network} | TXID: ${txid}`);
     if (buyerName?.trim()) lines.push(`• Name: ${buyerName.trim()}`);
     if (note?.trim()) lines.push(`• Note: ${note.trim()}`);
@@ -788,6 +812,9 @@ function CheckoutModal({ product, lang, isDark, onClose }) {
   const [buyerName, setBuyerName] = useState('');
   const [note, setNote] = useState('');
   const [submittedOrder, setSubmittedOrder] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [isCreatingLocal, setIsCreatingLocal] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -811,6 +838,7 @@ function CheckoutModal({ product, lang, isDark, onClose }) {
         lang,
         txid: submittedOrder?.txid || txid.trim(),
         network: activeWallet.network,
+        orderRef: submittedOrder?.ref,
       }),
     [product, lang, submittedOrder, txid, activeWallet.network]
   );
@@ -823,7 +851,7 @@ function CheckoutModal({ product, lang, isDark, onClose }) {
     }
   };
 
-  const handleCryptoSubmit = (e) => {
+  const handleCryptoSubmit = async (e) => {
     e.preventDefault();
     const cleaned = txid.trim();
     if (cleaned.length < 10) {
@@ -831,13 +859,86 @@ function CheckoutModal({ product, lang, isDark, onClose }) {
       return;
     }
     setTxidError('');
-    const refCode = `PL4-${Math.floor(100000 + Math.random() * 900000)}`;
-    setSubmittedOrder({
-      ref: refCode,
-      txid: cleaned,
-      network: activeWallet.network,
-      contact: contact.trim(),
-    });
+    setSubmitError('');
+    setIsSubmitting(true);
+
+    try {
+      const res = await fetch('/api/verify-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productId: product.id,
+          network,
+          txid: cleaned,
+          contact: contact.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+
+      if (res.status === 409) {
+        const refPart = data?.existingRef ? ` (${data.existingRef})` : '';
+        setSubmitError(`${copy.duplicateTxidError}${refPart}`);
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (res.ok && data?.ok) {
+        setSubmittedOrder({
+          ref: data.orderRef,
+          txid: cleaned,
+          network: activeWallet.network,
+          contact: contact.trim(),
+          status: data.status || 'pending',
+          message: data.message || '',
+          downloadUrl: data.downloadUrl || null,
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
+      setSubmitError(data?.error || copy.genericError);
+    } catch {
+      // Fallback when running without backend API (e.g. local preview)
+      const refCode = `PL4-${Math.floor(100000 + Math.random() * 900000)}`;
+      setSubmittedOrder({
+        ref: refCode,
+        txid: cleaned,
+        network: activeWallet.network,
+        contact: contact.trim(),
+        status: 'pending',
+        message: '',
+        downloadUrl: null,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleLocalOrder = async () => {
+    setIsCreatingLocal(true);
+    let orderRef = null;
+    try {
+      const res = await fetch('/api/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productId: product.id,
+          buyerName: buyerName.trim(),
+          note: note.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok && data?.orderRef) {
+        orderRef = data.orderRef;
+      }
+    } catch {
+      // Continue straight to WhatsApp if API is unreachable
+    } finally {
+      setIsCreatingLocal(false);
+    }
+
+    const { url } = buildWhatsAppUrl({ product, lang, buyerName, note, orderRef });
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -855,7 +956,11 @@ function CheckoutModal({ product, lang, isDark, onClose }) {
         <div className="flex items-start justify-between gap-4 mb-5">
           <div>
             <h3 className="text-lg sm:text-xl font-bold tracking-tight">
-              {submittedOrder ? copy.successTitle : copy.title}
+              {submittedOrder
+                ? submittedOrder.status === 'paid'
+                  ? copy.paidTitle
+                  : copy.successTitle
+                : copy.title}
             </h3>
             {!submittedOrder && (
               <p className={`text-xs sm:text-sm mt-1 ${t.muted}`}>{copy.subtitle}</p>
@@ -895,9 +1000,19 @@ function CheckoutModal({ product, lang, isDark, onClose }) {
 
         {submittedOrder ? (
           <div className="space-y-4">
-            <div className={`rounded-xl border p-4 text-center space-y-2 ${t.accentSoft}`}>
+            <div
+              className={`rounded-xl border p-4 text-center space-y-2 ${
+                submittedOrder.status === 'paid'
+                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-400/40'
+                  : t.accentSoft
+              }`}
+            >
               <CheckCircle2 className="w-10 h-10 mx-auto" />
-              <p className="text-sm font-medium leading-relaxed">{copy.successDesc}</p>
+              <p className="text-sm font-medium leading-relaxed">
+                {submittedOrder.status === 'paid'
+                  ? copy.paidDesc
+                  : submittedOrder.message || copy.successDesc}
+              </p>
             </div>
 
             <div className={`rounded-xl border p-4 space-y-2 text-xs sm:text-sm ${t.subtleBg} ${t.border}`}>
@@ -906,21 +1021,46 @@ function CheckoutModal({ product, lang, isDark, onClose }) {
                 <span className="font-mono font-bold">{submittedOrder.ref}</span>
               </div>
               <div className="flex justify-between gap-2">
+                <span className={t.muted}>{copy.statusLabel}:</span>
+                <span
+                  className={`font-semibold ${
+                    submittedOrder.status === 'paid' ? 'text-emerald-400' : 'text-amber-400'
+                  }`}
+                >
+                  {submittedOrder.status === 'paid' ? copy.statusPaid : copy.statusPending}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
                 <span className={t.muted}>{copy.networkLabel}:</span>
                 <span className="font-medium">{submittedOrder.network}</span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className={t.muted}>TXID:</span>
-                <span className="font-mono truncate max-w-52.5">{submittedOrder.txid}</span>
+                <span className="font-mono truncate max-w-[210px]">{submittedOrder.txid}</span>
               </div>
             </div>
+
+            {submittedOrder.status === 'paid' && submittedOrder.downloadUrl && (
+              <a
+                href={submittedOrder.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-all"
+              >
+                <Download className="w-4 h-4" />
+                {copy.downloadBtn}
+                <ExternalLink className={`w-3.5 h-3.5 ${isAr ? 'scale-x-[-1]' : ''}`} />
+              </a>
+            )}
 
             <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
               <a
                 href={waCryptoData.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${t.accentBg}`}
+                className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${
+                  submittedOrder.status === 'paid' ? t.secondaryBtn + ' border' : t.accentBg
+                }`}
               >
                 <MessageCircle className="w-4 h-4" />
                 {copy.pingWhatsappBtn}
@@ -1076,12 +1216,28 @@ function CheckoutModal({ product, lang, isDark, onClose }) {
                   />
                 </div>
 
+                {submitError && (
+                  <p className="text-xs text-rose-500 font-medium bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2">
+                    {submitError}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition-all ${t.accentBg}`}
+                  disabled={isSubmitting}
+                  className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition-all disabled:opacity-60 disabled:cursor-not-allowed ${t.accentBg}`}
                 >
-                  <Send className="w-4 h-4" />
-                  {copy.submitCrypto}
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      {copy.verifyingBtn}
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      {copy.submitCrypto}
+                    </>
+                  )}
                 </button>
                 <p className={`text-[11px] text-center ${t.muted}`}>{copy.securityNote}</p>
               </form>
@@ -1156,16 +1312,25 @@ function CheckoutModal({ product, lang, isDark, onClose }) {
                   </pre>
                 </div>
 
-                <a
-                  href={waLocalData.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition-all ${t.accentBg}`}
+                <button
+                  type="button"
+                  onClick={handleLocalOrder}
+                  disabled={isCreatingLocal}
+                  className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition-all disabled:opacity-60 disabled:cursor-not-allowed ${t.accentBg}`}
                 >
-                  <MessageCircle className="w-4 h-4" />
-                  {copy.whatsappBtn}
-                  <ExternalLink className={`w-3.5 h-3.5 ${isAr ? 'scale-x-[-1]' : ''}`} />
-                </a>
+                  {isCreatingLocal ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      {copy.savingOrderBtn}
+                    </>
+                  ) : (
+                    <>
+                      <MessageCircle className="w-4 h-4" />
+                      {copy.whatsappBtn}
+                      <ExternalLink className={`w-3.5 h-3.5 ${isAr ? 'scale-x-[-1]' : ''}`} />
+                    </>
+                  )}
+                </button>
               </div>
             )}
           </>
@@ -1402,7 +1567,7 @@ export default function App() {
               {/* Native Crafted Brand Identity (Logo + Wordmark) */}
               <div className="flex items-center gap-4">
                 <div className="relative">
-                  <div className="absolute -inset-1 rounded-2xl bg-linear-to-r from-cyan-400 to-violet-500 opacity-50 blur-md" />
+                  <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-cyan-400 to-violet-500 opacity-50 blur-md" />
                   <img
                     src={STORE_CONFIG.logoImage}
                     alt="prompts.lab4 emblem"
@@ -1844,7 +2009,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setOpenFaqIndex(isOpen ? -1 : idx)}
-                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start text-sm sm:text-base font-semibold transition-colors hover:bg-cyan-500/5"
+                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start text-sm sm:text-base font-semibold transition-colors hover:bg-cyan-500/[0.05]"
                       aria-expanded={isOpen}
                     >
                       <span>{item.q}</span>
