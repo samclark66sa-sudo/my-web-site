@@ -1384,6 +1384,13 @@ export default function App() {
   // Update browser tab title, direction, and language
   useEffect(() => {
     document.title = tr.pageTitle;
+    if (!document.getElementById('pl4-cairo-font')) {
+      const link = document.createElement('link');
+      link.id = 'pl4-cairo-font';
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap';
+      document.head.appendChild(link);
+    }
     document.documentElement.dir = isAr ? 'rtl' : 'ltr';
     document.documentElement.lang = lang;
   }, [isAr, lang, tr.pageTitle]);
@@ -1431,31 +1438,166 @@ export default function App() {
       dir={isAr ? 'rtl' : 'ltr'}
       style={{
         fontFamily: isAr
-          ? "'IBM Plex Sans Arabic', system-ui, sans-serif"
+          ? "'Cairo', 'IBM Plex Sans Arabic', system-ui, sans-serif"
           : "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",
       }}
       className={`relative min-h-screen flex flex-col transition-colors duration-200 selection:bg-cyan-500/30 ${t.page}`}
     >
+      <style>{`
+        @keyframes pl4Impact {
+          0% {
+            opacity: 0;
+            transform: translateY(28px) scale(0.72);
+            filter: blur(10px);
+          }
+          65% {
+            opacity: 1;
+            transform: translateY(-4px) scale(1.045);
+            filter: blur(0px);
+          }
+          100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: blur(0px);
+          }
+        }
+        @keyframes pl4Rise {
+          0% { opacity: 0; transform: translateY(18px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pl4BgDrift {
+          0%, 100% { transform: scale(1.06) translate3d(0, 0, 0); }
+          50% { transform: scale(1.12) translate3d(0, -10px, 0); }
+        }
+        @keyframes pl4LogoBreath {
+          0%, 100% { opacity: 0.16; transform: translate(-50%, -50%) scale(1); }
+          50% { opacity: 0.24; transform: translate(-50%, -50%) scale(1.05); }
+        }
+        @keyframes pl4GlowPulse {
+          0%, 100% { opacity: 0.55; transform: scale(1); }
+          50% { opacity: 0.9; transform: scale(1.08); }
+        }
+        @keyframes pl4Shimmer {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+        .pl4-impact {
+          animation: pl4Impact 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .pl4-rise-1 { animation: pl4Rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both; }
+        .pl4-rise-2 { animation: pl4Rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both; }
+        .pl4-rise-3 { animation: pl4Rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.38s both; }
+        .pl4-rise-4 { animation: pl4Rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.48s both; }
+        .pl4-rise-5 { animation: pl4Rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.58s both; }
+        .pl4-view-in { animation: pl4Rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .pl4-bg-drift { animation: pl4BgDrift 18s ease-in-out infinite; }
+        .pl4-bg-logo { animation: pl4LogoBreath 8s ease-in-out infinite; }
+        .pl4-glow-pulse { animation: pl4GlowPulse 3.2s ease-in-out infinite; }
+        .pl4-brand-gradient {
+          background-image: linear-gradient(100deg, #22d3ee, #38bdf8, #a855f7, #22d3ee);
+          background-size: 240% 240%;
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
+          animation: pl4Shimmer 5s ease-in-out infinite;
+          filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.35));
+        }
+        .pl4-btn-fx {
+          position: relative;
+          overflow: hidden;
+          transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.2s ease;
+        }
+        .pl4-btn-fx::after {
+          content: '';
+          position: absolute;
+          top: -20%;
+          left: -75%;
+          width: 45%;
+          height: 140%;
+          background: linear-gradient(120deg, transparent, rgba(255,255,255,0.45), transparent);
+          transform: skewX(-24deg);
+          transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+          pointer-events: none;
+        }
+        .pl4-btn-fx:hover {
+          transform: translateY(-2px) scale(1.025);
+          box-shadow: 0 10px 30px -6px rgba(34, 211, 238, 0.55), 0 0 18px -2px rgba(168, 85, 247, 0.45);
+        }
+        .pl4-btn-fx:hover::after {
+          left: 135%;
+        }
+        .pl4-btn-fx:active {
+          transform: translateY(1px) scale(0.95);
+          box-shadow: 0 2px 10px rgba(34, 211, 238, 0.35);
+        }
+        .pl4-btn-secondary-fx {
+          position: relative;
+          overflow: hidden;
+          transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
+        }
+        .pl4-btn-secondary-fx:hover {
+          transform: translateY(-2px) scale(1.02);
+          box-shadow: 0 8px 24px -8px rgba(34, 211, 238, 0.4);
+        }
+        .pl4-btn-secondary-fx:active {
+          transform: translateY(1px) scale(0.96);
+        }
+        .pl4-nav-fx {
+          position: relative;
+          overflow: hidden;
+          transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+        .pl4-nav-fx::after {
+          content: '';
+          position: absolute;
+          top: -20%;
+          left: -80%;
+          width: 45%;
+          height: 140%;
+          background: linear-gradient(120deg, transparent, rgba(34,211,238,0.32), transparent);
+          transform: skewX(-24deg);
+          transition: left 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+          pointer-events: none;
+        }
+        .pl4-nav-fx:hover {
+          transform: translateY(-2px) scale(1.04);
+          box-shadow: 0 6px 20px -6px rgba(34, 211, 238, 0.42);
+        }
+        .pl4-nav-fx:hover::after {
+          left: 140%;
+        }
+        .pl4-nav-fx:active {
+          transform: translateY(1px) scale(0.94);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .pl4-impact, .pl4-rise-1, .pl4-rise-2, .pl4-rise-3, .pl4-rise-4, .pl4-rise-5,
+          .pl4-view-in, .pl4-bg-drift, .pl4-bg-logo, .pl4-glow-pulse, .pl4-brand-gradient {
+            animation: none !important;
+          }
+          .pl4-btn-fx::after { display: none; }
+        }
+      `}</style>
       {/* ================================================================ */}
       {/* FULL-VIEWPORT AMBIENT CIRCUIT BACKGROUND (from Banner Artwork)   */}
       {/* ================================================================ */}
       {isDark ? (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-          {/* Subtle circuit side-lines extracted from the uploaded banner artwork */}
+          {/* Clean full-viewport animated circuit banner backdrop */}
           <img
             src={STORE_CONFIG.bannerBgImage}
             alt=""
-            className="h-full w-full object-cover object-center opacity-[0.22] scale-110 blur-[0.5px]"
+            className="pl4-bg-drift h-full w-full object-cover object-center opacity-[0.38]"
           />
-          {/* Deep center vignette so foreground text & cards stay ultra crisp while side circuits glow */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_65%_at_50%_45%,rgba(6,8,18,0.92)_0%,rgba(6,8,18,0.68)_65%,rgba(6,8,18,0.88)_100%)]" />
+          {/* Deep crisp vignette so typography pops effortlessly */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_70%_at_50%_46%,rgba(6,8,18,0.78)_0%,rgba(6,8,18,0.56)_60%,rgba(6,8,18,0.88)_100%)]" />
           {/* Ambient cyan & violet edge glow */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_45%_50%_at_0%_20%,rgba(34,211,238,0.16),transparent_65%),radial-gradient(ellipse_45%_50%_at_100%_70%,rgba(168,85,247,0.18),transparent_65%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_45%_50%_at_0%_20%,rgba(34,211,238,0.22),transparent_65%),radial-gradient(ellipse_45%_50%_at_100%_70%,rgba(168,85,247,0.24),transparent_65%)]" />
         </div>
       ) : (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_45%_40%_at_0%_10%,rgba(6,182,212,0.09),transparent_65%),radial-gradient(ellipse_45%_40%_at_100%_80%,rgba(139,92,246,0.09),transparent_65%)]"
+          className="pointer-events-none fixed inset-0 overflow-hidden z-0 bg-[radial-gradient(ellipse_45%_40%_at_0%_10%,rgba(6,182,212,0.12),transparent_65%),radial-gradient(ellipse_45%_40%_at_100%_80%,rgba(139,92,246,0.12),transparent_65%)]"
         />
       )}
 
@@ -1487,8 +1629,10 @@ export default function App() {
                 key={item.key}
                 type="button"
                 onClick={() => navigate(item.key)}
-                className={`rounded-lg px-3 py-1.5 transition-all whitespace-nowrap ${
-                  activePage === item.key ? t.navActive : t.navIdle
+                className={`pl4-nav-fx rounded-lg px-3.5 py-2 whitespace-nowrap ${
+                  activePage === item.key
+                    ? `${t.navActive} shadow-[0_0_16px_-4px_rgba(34,211,238,0.45)]`
+                    : `${t.navIdle} hover:bg-cyan-500/10 hover:border-cyan-400/35`
                 }`}
               >
                 {item.label}
@@ -1520,7 +1664,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigate('products')}
-              className={`hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-all whitespace-nowrap ${t.accentBg}`}
+              className={`pl4-btn-fx hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold whitespace-nowrap ${t.accentBg}`}
             >
               <span>{tr.nav.cta}</span>
               <DirArrow className="w-3.5 h-3.5" />
@@ -1562,52 +1706,50 @@ export default function App() {
       <main className="relative z-10 flex-1">
         {/* ==================== 1. HOME VIEW ==================== */}
         {activePage === 'home' && (
-          <section className="mx-auto max-w-5xl px-4 sm:px-6 pt-12 pb-16 sm:pt-20 sm:pb-24">
+          <section key="home-view" className="mx-auto max-w-5xl px-4 sm:px-6 pt-12 pb-16 sm:pt-20 sm:pb-24">
             <div className="flex flex-col items-center text-center space-y-7">
-              {/* Native Crafted Brand Identity (Logo + Wordmark) */}
-              <div className="flex items-center gap-4">
-                <div className="relative">
-                  <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-cyan-400 to-violet-500 opacity-50 blur-md" />
-                  <img
-                    src={STORE_CONFIG.logoImage}
-                    alt="prompts.lab4 emblem"
-                    className="relative h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border border-cyan-400/50 bg-[#060812]"
-                  />
-                </div>
+              {/* Crafted Display Hero Wordmark (Impact Entrance + Shimmer Accent) */}
+              <div className="pl4-impact flex flex-col items-center gap-2.5">
                 <span
                   dir="ltr"
-                  className="text-3xl sm:text-5xl font-extrabold tracking-tight"
+                  className="text-5xl sm:text-7xl font-black tracking-tight leading-none select-none"
                 >
-                  prompts<span className={t.gradientText}>.lab4</span>
+                  prompts<span className="pl4-brand-gradient">.lab4</span>
                 </span>
+                <div className="h-[3px] w-28 sm:w-36 rounded-full bg-gradient-to-r from-transparent via-cyan-400 to-violet-500 opacity-85" />
               </div>
 
               {/* 24/7 Live Pill */}
               <div
-                className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold ${t.accentSoft}`}
+                className={`pl4-rise-1 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold ${t.accentSoft}`}
               >
                 <span className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
                 <span>{tr.hero.eyebrow}</span>
               </div>
 
-              {/* Main Headline */}
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12] max-w-3xl">
-                {tr.hero.titleLine1}
-                <br />
-                <span className={t.gradientText}>{tr.hero.titleLine2}</span>
+              {/* Main Headline (Generous Arabic line-height so dots & descenders never overlap) */}
+              <h1
+                className={`pl4-rise-2 text-3xl sm:text-5xl lg:text-6xl font-extrabold max-w-3xl ${
+                  isAr ? 'leading-[1.6] sm:leading-[1.52] tracking-normal' : 'leading-[1.14] tracking-tight'
+                }`}
+              >
+                <span className="block">{tr.hero.titleLine1}</span>
+                <span className={`block ${isAr ? 'mt-2 pb-1.5' : 'mt-1 pb-1'} ${t.gradientText}`}>
+                  {tr.hero.titleLine2}
+                </span>
               </h1>
 
               {/* Strong Brand Profile Description */}
-              <p className={`max-w-2xl text-base sm:text-lg leading-relaxed ${t.mutedStrong}`}>
+              <p className={`pl4-rise-3 max-w-2xl text-base sm:text-lg leading-relaxed ${t.mutedStrong}`}>
                 {tr.hero.subtitle}
               </p>
 
-              {/* Primary & Secondary Action Buttons */}
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              {/* Primary & Secondary Action Buttons (Tactile Spring + Shine FX) */}
+              <div className="pl4-rise-4 flex flex-wrap items-center justify-center gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => navigate('products', 'all')}
-                  className={`inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-sm font-bold transition-all shadow-lg ${t.accentBg}`}
+                  className={`pl4-btn-fx inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-sm font-bold shadow-lg ${t.accentBg}`}
                 >
                   <span>{tr.hero.primaryCta}</span>
                   <DirArrow className="w-4 h-4" />
@@ -1615,7 +1757,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => navigate('free-prompts')}
-                  className={`inline-flex items-center gap-2 rounded-xl border px-7 py-3.5 text-sm font-semibold transition-colors ${t.secondaryBtn}`}
+                  className={`pl4-btn-secondary-fx inline-flex items-center gap-2 rounded-xl border px-7 py-3.5 text-sm font-semibold ${t.secondaryBtn}`}
                 >
                   <Gift className="w-4 h-4 text-cyan-400" />
                   <span>{tr.hero.secondaryCta}</span>
@@ -1623,7 +1765,7 @@ export default function App() {
               </div>
 
               {/* 3 Compact Proof Stats */}
-              <div className="grid grid-cols-3 gap-4 sm:gap-8 w-full max-w-lg pt-4">
+              <div className="pl4-rise-5 grid grid-cols-3 gap-4 sm:gap-8 w-full max-w-lg pt-4">
                 {tr.hero.stats.map((s, i) => (
                   <div
                     key={i}
@@ -1683,7 +1825,7 @@ export default function App() {
 
         {/* ==================== 2. PRODUCTS VIEW ==================== */}
         {activePage === 'products' && (
-          <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16">
+          <section key="products-view" className="pl4-view-in mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
               <div className="space-y-2 max-w-xl">
                 <p className={`text-xs font-bold uppercase tracking-wider ${t.accentText}`}>
@@ -1799,7 +1941,7 @@ export default function App() {
                       type="button"
                       onClick={() => setSelectedProduct(product)}
                       className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${
-                        product.popular ? t.accentBg : t.secondaryBtn + ' border'
+                        product.popular ? 'pl4-btn-fx ' + t.accentBg : 'pl4-btn-secondary-fx border ' + t.secondaryBtn
                       }`}
                     >
                       <span>{product.cta[lang]}</span>
@@ -1814,7 +1956,7 @@ export default function App() {
 
         {/* ==================== 3. WHY US VIEW ==================== */}
         {activePage === 'why-us' && (
-          <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16 space-y-12">
+          <section key="why-us-view" className="pl4-view-in mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16 space-y-12">
             <div className="max-w-2xl space-y-3">
               <p className={`text-xs font-bold uppercase tracking-wider ${t.accentText}`}>
                 {tr.whyUsSection.eyebrow}
@@ -1898,7 +2040,7 @@ export default function App() {
 
         {/* ==================== 4. FREE PROMPTS VIEW ==================== */}
         {activePage === 'free-prompts' && (
-          <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16">
+          <section key="free-prompts-view" className="pl4-view-in mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
               <div className="space-y-2 max-w-2xl">
                 <div
@@ -1988,7 +2130,7 @@ export default function App() {
 
         {/* ==================== 5. FAQ VIEW ==================== */}
         {activePage === 'faq' && (
-          <section className="mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-16 space-y-8">
+          <section key="faq-view" className="pl4-view-in mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-16 space-y-8">
             <div className="text-center space-y-2">
               <p className={`text-xs font-bold uppercase tracking-wider ${t.accentText}`}>
                 {tr.faqSection.eyebrow}
